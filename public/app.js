@@ -130,7 +130,7 @@ function renderChat(main, item) {
     }
   }
   if (pending) {
-    const typing = node('p', item.seller + ' печатает…', 'typing');
+    const typing = node('p', item.seller + ' печатает', 'typing');
     typing.setAttribute('role', 'status');
     log.append(typing);
   }
@@ -157,7 +157,16 @@ function renderChat(main, item) {
         node('p', item.id === 'flat' ? 'Вопрос о целесообразности переезда остаётся открытым.' : 'Вопрос о целесообразности покупки остаётся открытым.','muted'));
     }
     const next = listings[(listings.indexOf(item)+1) % listings.length];
-    ending.append(node('p', state.outcome.text), link('Продолжить покупки', '#', 'primary'), link('Следующий продавец →', '#item/' + next.id, 'quiet'));
+    ending.classList.add(state.outcome.won ? 'won' : 'lost');
+    ending.append(node('p', state.outcome.text));
+    const actions = node('div', undefined, 'ending-actions');
+    if (!state.outcome.won) {
+      actions.append(button('Поторговаться ещё раз', () => { cancelTurn(); draft=''; notice=''; save(item, start()); render(); }, 'primary'));
+    } else {
+      actions.append(link('Продолжить покупки', '#', 'primary'));
+    }
+    actions.append(link('Следующий продавец →', '#item/' + next.id, 'quiet'));
+    ending.append(actions);
     chat.append(ending);
   } else {
     const controls = node('div', undefined, 'controls');
@@ -177,8 +186,10 @@ function renderChat(main, item) {
     input.value = draft;
     input.maxLength = 400;
     input.required = true;
-    input.placeholder = 'Написать своё сообщение';
-    input.setAttribute('aria-label', input.placeholder);
+    input.placeholder = 'Своё сообщение…';
+    input.setAttribute('aria-label', 'Написать своё сообщение');
+    input.enterKeyHint = 'send';
+    input.autocomplete = 'off';
     input.disabled = Boolean(pending);
     input.oninput = () => { draft = input.value; };
     const send = node('button', 'Отправить', 'primary');
@@ -191,7 +202,11 @@ function renderChat(main, item) {
     chat.append(controls);
   }
   main.append(link('← Все объявления', '#', 'back'), chat);
-  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  requestAnimationFrame(() => {
+    log.scrollTop = log.scrollHeight;
+    // Mobile: the ending/alert sits below the log, bring it into view once.
+    chat.querySelector('.ending, .security-alert')?.scrollIntoView({block:'nearest', behavior:'smooth'});
+  });
 }
 function cancelTurn() {
   if (!pending) return;
@@ -242,15 +257,19 @@ async function sendFree(item, state) {
       method:'POST', headers:{'Content-Type':'application/json'}, signal:controller.signal,
       body:JSON.stringify({id:item.id, answers:state.answers, recent:state.messages.slice(-6), message})
     });
-    if (!response.ok) throw new Error();
+    if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
     if (pending !== turn) return;
     deliver(item, addFree(item, state, message, data.reply, data.option), turn);
-  } catch {
+  } catch (error) {
     if (pending !== turn) return;
     pending = undefined;
     draft = message;
-    notice = 'Сообщение не отправлено. Попробуйте ещё раз или выберите реплику выше.';
+    notice = error?.message === '429'
+      ? 'Продавец устал от вашей переписки. Выберите реплику выше или вернитесь позже.'
+      : error?.message === '503'
+        ? 'Свободный чат сейчас недоступен. Выберите реплику выше.'
+        : 'Сообщение не отправлено. Проверьте интернет или выберите реплику выше.';
     render();
   }
 }

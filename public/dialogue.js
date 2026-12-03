@@ -1,5 +1,5 @@
 export const brand = {name: 'Авы.торгуетесь?', slogan: 'Здесь продают. Иногда.'};
-export const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+export const money = n => new Intl.NumberFormat('ru-RU').format(n) + '\u00a0₽';
 
 export function start() {
   return {turn: 0, answers: [], messages: [], outcome: null};

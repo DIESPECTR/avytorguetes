@@ -112,6 +112,18 @@ test('TC11 the public AI budget survives a process restart', async t => {
   assert.equal((await restarted.send(data)).status, 429);
 });
 
+test('TC12 behind a hosted proxy each client gets its own per-IP limit', async t => {
+  const {base} = await serve(t, {env:{GAME_AI_KEY:'mock', GAME_AI_PER_USER:'1', GAME_AI_TRUST_PROXY:'1'},
+    fetchImpl:async () => Response.json({choices:[{message:{content:'{"reply":"Нет.","option":null}'}}]})});
+  const ask = forwarded => fetch(base+'/api/reply',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Forwarded-For':forwarded},
+    body:JSON.stringify({id:'stone', answers:[1], message:'Можно посмотреть?'})});
+  assert.equal((await ask('203.0.113.1')).status, 200);
+  assert.equal((await ask('203.0.113.2')).status, 200);
+  // A spoofed left entry does not reset the limit: the proxy-appended right entry counts.
+  assert.equal((await ask('198.51.100.9, 203.0.113.1')).status, 429);
+});
+
 test('TC3 free text carries the correct seller and honors the shared budget',async t=>{
   let context;
   const {send} = await serve(t,{env:{GAME_AI_KEY:'mock',GAME_AI_DAILY_BUDGET:'1'},

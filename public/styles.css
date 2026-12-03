@@ -73,6 +73,17 @@ footer { border-top: 1px solid var(--line); padding-block: 20px; color: var(--mu
 
 .ending { display: flex; align-items: start; gap: 10px; flex-wrap: wrap }
 .ending h2,.ending p { width: 100% }
+.ending.won { background: #effaf3; border-top: 4px solid #2fa35a }
+.ending.won h2 { color: #17733a }
+.ending.lost { background: #fbf7f2; border-top: 4px solid #d9a35b }
+.ending-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 4px }
+/* 16px stops iOS Safari from zooming into the chat field on focus. */
+.free input, input[type=search] { font-size: 16px }
+.free input { flex: 1; min-width: 0 }
+.choices button:disabled, .free button:disabled { opacity: .55; cursor: wait }
+.typing::after { content: ''; display: inline-block; width: 1.2em; animation: dots 1.2s steps(4) infinite; text-align: left }
+@keyframes dots { 0% { content: '' } 25% { content: '.' } 50% { content: '..' } 75% { content: '...' } }
+@media (prefers-reduced-motion: reduce) { .typing::after { animation: none } }
 @media (max-width: 680px) {
   .top-inner,main,footer { width: calc(100% - 28px) }
   .top-inner { min-height: 58px }
@@ -90,6 +101,7 @@ footer { border-top: 1px solid var(--line); padding-block: 20px; color: var(--mu
   .feed-title .muted { font-size: 12px; text-align: right }
   .choices button, .free button, .chat-header .quiet { min-height: 44px }
   .chat-header .quiet { flex-shrink: 0 }
+  .ending-actions > * { flex: 1 1 100%; text-align: center; min-height: 44px; justify-content: center }
   .chat-header .muted { overflow-wrap: anywhere }
   .messages { min-height: 104px; max-height: 34dvh }
   .free input { padding-inline: 10px }

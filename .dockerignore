@@ -1,0 +1,5 @@
+releases
+*.md
+*.test.mjs
+node_modules
+.env

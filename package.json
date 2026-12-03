@@ -2,5 +2,5 @@
   "name": "avytorguetes",
   "private": true,
   "type": "module",
-  "scripts": {"dev": "node server.mjs", "test": "node --test"}
+  "scripts": {"dev": "node server.mjs", "start": "node server.mjs", "test": "node --test"}
 }

@@ -56,6 +56,13 @@ function clientAddress(req, trustProxy) {
   const forwarded = req.headers['x-real-ip'];
   if (trustProxy && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer) &&
       typeof forwarded === 'string' && isIP(forwarded)) return forwarded;
+  // Hosted edge proxy (Railway): the client is the rightmost X-Forwarded-For entry,
+  // the one the proxy appended itself. Earlier entries are client-controlled.
+  if (trustProxy) {
+    const chain = String(req.headers['x-forwarded-for'] || '').split(',').map(part => part.trim());
+    const last = chain.at(-1);
+    if (last && isIP(last)) return last;
+  }
   return peer;
 }
 
@@ -128,7 +135,10 @@ export function createGameServer({env = process.env, fetchImpl = fetch, now = Da
           messages:[{role:'system',content:prompt},{role:'user',content:JSON.stringify(context)}]}),
         redirect:'error', signal:AbortSignal.timeout(9000)
       });
-      if (!response.ok) return send(res,503,{error:'unavailable'});
+      if (!response.ok) {
+        console.warn('AI upstream error', response.status);
+        return send(res,503,{error:'unavailable'});
+      }
       const data = await response.json();
       const {reply:text,option} = JSON.parse(data.choices?.[0]?.message?.content);
       if (typeof text !== 'string' || !text.trim() || /https?:|www\./i.test(text)) return send(res,503,{error:'unavailable'});
@@ -141,6 +151,8 @@ export function createGameServer({env = process.env, fetchImpl = fetch, now = Da
 
   return http.createServer(async (req,res) => {
     res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
     res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
     try {
       const pathname = new URL(req.url,'http://localhost').pathname;
