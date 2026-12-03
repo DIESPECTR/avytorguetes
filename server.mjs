@@ -71,7 +71,9 @@ export function createGameServer({env = process.env, fetchImpl = fetch, now = Da
   const day = 86_400_000;
   const minute = 60_000;
   const maxDaily = bounded(env.GAME_AI_DAILY_BUDGET, 250, 20000);
-  const perUser = bounded(env.GAME_AI_PER_USER, 12, 100);
+  // No per-player daily cap unless explicitly configured; the global budget guards spend.
+  const perUser = env.GAME_AI_PER_USER ? bounded(env.GAME_AI_PER_USER, 12, 100000) : Infinity;
+  const perMinute = 10;
   const budgetFile = env.GAME_AI_KEY ? env.GAME_AI_BUDGET_FILE : undefined;
   let global = readBudget(budgetFile);
   let active = 0;
@@ -98,7 +100,7 @@ export function createGameServer({env = process.env, fetchImpl = fetch, now = Da
     const ip = clientAddress(req, env.GAME_AI_TRUST_PROXY === '1');
     const record = users.get(ip) || {until:timestamp+day,count:0,times:[]};
     record.times = record.times.filter(time => time > timestamp-minute);
-    if (global.count >= maxDaily || record.count >= perUser || record.times.length >= 4 || active >= 8) {
+    if (global.count >= maxDaily || record.count >= perUser || record.times.length >= perMinute || active >= 8) {
       return send(res,429,{error:'limit'});
     }
     const spent = {...global, count:global.count+1};
