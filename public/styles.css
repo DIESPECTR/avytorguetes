@@ -54,6 +54,7 @@ footer { border-top: 1px solid var(--line); padding-block: 20px; color: var(--mu
 .choices button:hover { background: #e5efff }
 .free { display: flex; gap: 7px }
 .notice { color: #505f73; font-size: 13px; margin-top: 7px }
+.typing { align-self: flex-start; color: var(--muted); font-size: 14px; padding: 3px 5px }
 .notice:empty { display: none }
 .security-alert {
   padding: clamp(16px, 4vw, 28px);

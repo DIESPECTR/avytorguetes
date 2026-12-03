@@ -1,4 +1,4 @@
-export const brand = {name: 'АВЫТО(РГУЕТЕСЬ?)', slogan: 'Здесь продают. Иногда.'};
+export const brand = {name: 'Авы.торгуетесь?', slogan: 'Здесь продают. Иногда.'};
 export const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
 
 export function start() {

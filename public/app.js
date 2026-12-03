@@ -58,10 +58,13 @@ function photo(item, loading = 'lazy') {
   frame.append(img);
   return frame;
 }
+function priceLabel(item, amount = item.price) {
+  return money(amount) + (item.id === 'flat' ? ' / месяц' : '');
+}
 function listingCard(item) {
   const card = link('', '#item/' + item.id, 'card');
   const body = node('div', undefined, 'card-body');
-  body.append(node('strong', money(item.price), 'price'), node('h3', item.name), node('p', item.summary), node('small', item.location));
+  body.append(node('strong', priceLabel(item), 'price'), node('h3', item.name), node('p', item.summary), node('small', item.location));
   card.append(photo(item), body);
   return card;
 }
@@ -104,7 +107,7 @@ function renderListing(main, item) {
   const detail = node('article', undefined, 'detail');
   const body = node('div', undefined, 'detail-body');
   body.append(node('p', item.category + ' · ' + item.condition, 'muted'), node('h1', item.name),
-    node('p', money(item.price), 'price'), node('p', item.description), node('p', item.location, 'muted'));
+    node('p', priceLabel(item), 'price'), node('p', item.description), node('p', item.location, 'muted'));
   const seller = node('aside', undefined, 'seller');
   seller.append(node('span', 'Продавец', 'muted'), node('strong', item.seller));
   body.append(seller, link(sessions[item.id] ? 'Открыть переписку' : 'Написать продавцу', '#chat/' + item.id, 'primary'));
@@ -112,12 +115,12 @@ function renderListing(main, item) {
   main.append(link('← Все объявления', '#', 'back'), detail);
 }
 function renderChat(main, item) {
-  const state = sessions[item.id] || start();
+  const state = pending?.state || sessions[item.id] || start();
   const chat = node('section', undefined, 'chat');
   const header = node('div', undefined, 'chat-header');
   const identity = node('div');
-  identity.append(node('h1', item.seller), link(item.name, '#item/' + item.id, 'muted'), node('span', ' · ' + money(priceFor(item, state)), 'muted'));
-  const reset = button('Начать заново', () => { cancelFree(); draft=''; notice=''; save(item, start()); render(); }, 'quiet');
+  identity.append(node('h1', item.seller), link(item.name, '#item/' + item.id, 'muted'), node('span', ' · ' + priceLabel(item, priceFor(item, state)), 'muted'));
+  const reset = button('Начать заново', () => { cancelTurn(); draft=''; notice=''; save(item, start()); render(); }, 'quiet');
   header.append(identity, reset);
   const log = node('div', undefined, 'messages');
   log.setAttribute('role','log');
@@ -125,6 +128,11 @@ function renderChat(main, item) {
     for (const line of message.split('\n').filter(Boolean)) {
       log.append(node('p', line, 'bubble ' + role));
     }
+  }
+  if (pending) {
+    const typing = node('p', item.seller + ' печатает…', 'typing');
+    typing.setAttribute('role', 'status');
+    log.append(typing);
   }
   chat.append(header, log);
   if (state.outcome?.blocked) {
@@ -145,8 +153,8 @@ function renderChat(main, item) {
     const ending = node('div', undefined, 'ending');
     ending.append(node('h2', state.outcome.won ? 'ПОЗДРАВЛЯЕМ!' : 'Сделка не состоялась'));
     if (state.outcome.won) {
-      ending.append(node('p', 'Вы купили: '+item.name+' за '+money(priceFor(item,state))+'.'),
-        node('p', 'Вопрос о целесообразности покупки остаётся открытым.','muted'));
+      ending.append(node('p', item.id === 'flat' ? 'Вы сняли квартиру за '+priceLabel(item, priceFor(item,state))+'.' : 'Вы купили: '+item.name+' за '+money(priceFor(item,state))+'.'),
+        node('p', item.id === 'flat' ? 'Вопрос о целесообразности переезда остаётся открытым.' : 'Вопрос о целесообразности покупки остаётся открытым.','muted'));
     }
     const next = listings[(listings.indexOf(item)+1) % listings.length];
     ending.append(node('p', state.outcome.text), link('Продолжить покупки', '#', 'primary'), link('Следующий продавец →', '#item/' + next.id, 'quiet'));
@@ -155,7 +163,11 @@ function renderChat(main, item) {
     const controls = node('div', undefined, 'controls');
     const choices = node('div', undefined, 'choices');
     optionsFor(item, state).forEach(([label], i) => {
-      const option = button(label, () => { notice=''; save(item, choose(item, state, i)); render(); });
+      const option = button(label, () => {
+        if (pending) return;
+        notice = ''; draft = '';
+        deliver(item, choose(item, state, i), beginTurn(state, label));
+      });
       option.disabled = Boolean(pending);
       choices.append(option);
     });
@@ -169,11 +181,11 @@ function renderChat(main, item) {
     input.setAttribute('aria-label', input.placeholder);
     input.disabled = Boolean(pending);
     input.oninput = () => { draft = input.value; };
-    const send = node('button', pending ? '…' : 'Отправить', 'primary');
+    const send = node('button', 'Отправить', 'primary');
     send.disabled = Boolean(pending);
     form.append(input, send);
     form.onsubmit = event => { event.preventDefault(); if (!pending && draft.trim()) sendFree(item, state); };
-    const feedback = node('p', pending ? 'Продавец печатает…' : notice, 'notice');
+    const feedback = node('p', notice, 'notice');
     feedback.setAttribute('role','status');
     controls.append(choices, form, feedback);
     chat.append(controls);
@@ -181,9 +193,35 @@ function renderChat(main, item) {
   main.append(link('← Все объявления', '#', 'back'), chat);
   requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
 }
-function cancelFree() {
-  pending?.abort();
+function cancelTurn() {
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  pending.controller?.abort();
   pending = undefined;
+}
+function beginTurn(state, message, controller) {
+  pending = {state:{...state, messages:[...state.messages, ['buyer', message]]}, controller, since:performance.now()};
+  return pending;
+}
+function deliver(item, next, turn) {
+  // Commit once: leaving or reloading skips playback, never loses a completed turn.
+  save(item, next);
+  if (next.outcome?.blocked) { cancelTurn(); render(); return; }
+  const lines = next.messages.at(-1)[1].split('\n').filter(Boolean);
+  let index = 0;
+  function queue(elapsed = 0) {
+    const line = lines[index];
+    if (!line) { pending = undefined; render(); return; }
+    const delay = Math.min(1500, 480 + line.length * 16);
+    turn.timer = setTimeout(() => {
+      if (pending !== turn) return;
+      turn.state.messages.push(['seller', line]);
+      index++;
+      queue();
+    }, Math.max(0, delay - elapsed));
+    render();
+  }
+  queue(performance.now() - turn.since);
 }
 async function sendFree(item, state) {
   const message = draft.trim();
@@ -196,7 +234,8 @@ async function sendFree(item, state) {
     return;
   }
   const controller = new AbortController();
-  pending = controller;
+  const turn = beginTurn(state, message, controller);
+  draft = '';
   render();
   try {
     const response = await fetch('/api/reply', {
@@ -205,13 +244,14 @@ async function sendFree(item, state) {
     });
     if (!response.ok) throw new Error();
     const data = await response.json();
-    if (pending !== controller) return;
-    save(item, addFree(item, state, message, data.reply, data.option));
-    draft = '';
+    if (pending !== turn) return;
+    deliver(item, addFree(item, state, message, data.reply, data.option), turn);
   } catch {
-    if (pending === controller) notice = 'Свободный ответ сейчас недоступен. Можно продолжить готовым вариантом.';
-  } finally {
-    if (pending === controller) { pending = undefined; render(); }
+    if (pending !== turn) return;
+    pending = undefined;
+    draft = message;
+    notice = 'Сообщение не отправлено. Попробуйте ещё раз или выберите реплику выше.';
+    render();
   }
 }
 function render() {
@@ -228,5 +268,5 @@ function render() {
   const footer = node('footer', 'Независимая сатирическая игра. Все объявления и продавцы вымышлены.');
   root.replaceChildren(header,main,footer);
 }
-window.addEventListener('hashchange', () => { cancelFree(); notice=''; draft=''; window.scrollTo(0,0); render(); });
+window.addEventListener('hashchange', () => { cancelTurn(); notice=''; draft=''; window.scrollTo(0,0); render(); });
 render();
