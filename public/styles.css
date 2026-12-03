@@ -1,0 +1,97 @@
+* { box-sizing: border-box }
+:root { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #141d2a; background: #fff; --blue: #105ce8; --line: #e1e7ef; --muted: #566578; }
+body { margin: 0 }
+#app { min-height: 100dvh; display: flex; flex-direction: column }
+h1,h2,h3,p { margin: 0 }
+a { color: inherit; text-decoration: none }
+button,input { font: inherit }
+button { cursor: pointer }
+button:disabled { opacity: .58; cursor: wait }
+a:focus-visible,button:focus-visible,input:focus-visible { outline: 3px solid #709dff; outline-offset: 3px }
+.top { border-bottom: 1px solid var(--line); background: white }
+.top-inner,main,footer { width: min(1120px, calc(100% - 48px)); margin-inline: auto }
+.top-inner { min-height: 69px; display: flex; align-items: center; justify-content: space-between; gap: 16px }
+.brand { color: var(--blue); font-size: clamp(17px, 3.8vw, 23px); font-weight: 850; letter-spacing: -.055em }
+.top-link { color: var(--muted); font-size: 14px; font-weight: 650 }
+main { flex: 1; padding-block: 34px 52px }
+.hero { background: #edf4ff; border: 1px solid #e3edff; padding: 46px 38px; border-radius: 22px; margin-bottom: 26px }
+.hero h1 { font-size: clamp(36px, 6vw, 67px); line-height: 1; letter-spacing: -.06em }
+input { width: 100%; min-width: 0; border: 1px solid #c9d4e4; border-radius: 11px; background: white; padding: 13px 15px; color: inherit }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0 29px }
+.filters button,.quiet { border: 1px solid var(--line); background: white; border-radius: 9px; color: #384b63; padding: 9px 13px; font-size: 14px }
+.filters button[aria-pressed=true] { border-color: #b7d0ff; color: #124aaf; background: #edf4ff }
+.feed-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 15px }
+.feed-title h2 { font-size: clamp(21px, 4vw, 28px); letter-spacing: -.035em }
+.muted, small { color: var(--muted); font-size: 14px }
+.grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px }
+.card { display: block; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: white }
+.card:hover { border-color: #8eb3fa; box-shadow: 0 3px 15px #1a4b9b12 }
+.photo { display: grid; place-items: center; background: #e9edf3; aspect-ratio: 4/3; overflow: hidden }
+.photo-error { color: var(--muted); font-size: 13px }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover }
+.card-body { padding: 14px }
+.price { font-size: 25px; font-weight: 830; letter-spacing: -.04em }
+.card h3 { font-size: 17px; margin: 4px 0 7px }
+.card p { font-size: 14px; color: #42526a; line-height: 1.4; margin-bottom: 11px }
+footer { border-top: 1px solid var(--line); padding-block: 20px; color: var(--muted); font-size: 13px; line-height: 1.5 }
+.back { display: inline-block; color: #174ca5; font-size: 14px; margin-bottom: 18px }
+.detail { display: grid; grid-template-columns: 1.12fr 1fr; overflow: hidden; border: 1px solid var(--line); border-radius: 18px }
+.detail-body { display: grid; align-content: start; gap: 13px; padding: 28px; line-height: 1.5 }
+.detail h1,.chat h1 { line-height: 1.1; letter-spacing: -.045em }
+.seller { display: grid; gap: 3px; background: #f3f6fa; border-radius: 12px; padding: 13px; font-size: 14px }
+.primary { display: inline-block; justify-self: start; border: 1px solid var(--blue); background: var(--blue); color: white; border-radius: 10px; padding: 11px 15px; font-weight: 680; text-align: center }
+.primary:hover { background: #064abf }
+.chat { width: min(100%,760px); margin-inline: auto; border: 1px solid var(--line); border-radius: 16px; overflow: hidden }
+.chat-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 21px; border-bottom: 1px solid var(--line) }
+.chat h1 { font-size: 24px; margin-bottom: 4px }
+.messages { display: flex; flex-direction: column; min-height: 145px; max-height: 42dvh; overflow-y: auto; gap: 8px; padding: 18px 21px; background: #f7f9fc }
+.bubble { padding: 10px 13px; border-radius: 13px; max-width: 89%; line-height: 1.4; overflow-wrap: anywhere }
+.seller.bubble { align-self: flex-start; background: white; border: 1px solid var(--line) }
+.buyer { align-self: flex-end; background: #e1edff }
+.controls,.ending { padding: 16px 21px; border-top: 1px solid var(--line) }
+.choices { display: grid; gap: 7px; margin-bottom: 13px }
+.choices button { text-align: left; background: #f4f8ff; border: 1px solid #cbdcff; border-radius: 9px; padding: 10px 13px; color: #14458e }
+.choices button:hover { background: #e5efff }
+.free { display: flex; gap: 7px }
+.notice { color: #505f73; font-size: 13px; margin-top: 7px }
+.notice:empty { display: none }
+.security-alert {
+  padding: clamp(16px, 4vw, 28px);
+  border-top: 4px solid #ff8989;
+  background: #850d20;
+  color: #fff;
+}
+.security-alert h2 { margin: 8px 0; font-size: clamp(1.25rem, 3.5vw, 2rem); }
+.security-alert p { margin: 0 0 12px; }
+.security-alert .primary {
+  display: inline-flex;
+  margin-top: 16px;
+  background: #fff;
+  color: #850d20;
+}
+
+.ending { display: flex; align-items: start; gap: 10px; flex-wrap: wrap }
+.ending h2,.ending p { width: 100% }
+@media (max-width: 680px) {
+  .top-inner,main,footer { width: calc(100% - 28px) }
+  .top-inner { min-height: 58px }
+  main { padding-block: 19px 30px }
+  .hero { border-radius: 14px; padding: 24px 17px; margin-bottom: 16px }
+  .filters { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 19px; padding: 3px 4px 7px; margin-inline: -4px }
+  .filters button { flex: 0 0 auto }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px }
+  .card-body { padding: 10px }
+  .price { font-size: 21px }
+  .card h3 { font-size: 15px }
+  .card p,.card small { font-size: 12px }
+  .detail { grid-template-columns: 1fr }
+  .detail-body,.chat-header,.messages,.controls,.ending { padding: 13px }
+  .feed-title .muted { font-size: 12px; text-align: right }
+  .choices button, .free button, .chat-header .quiet { min-height: 44px }
+  .chat-header .quiet { flex-shrink: 0 }
+  .chat-header .muted { overflow-wrap: anywhere }
+  .messages { min-height: 104px; max-height: 34dvh }
+  .free input { padding-inline: 10px }
+  .free button { padding-inline: 10px }
+}
+@media (max-width: 340px) { .top-link { display: none } }
