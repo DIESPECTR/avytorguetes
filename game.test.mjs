@@ -124,6 +124,13 @@ test('TC12 behind a hosted proxy each client gets its own per-IP limit', async t
   assert.equal((await ask('198.51.100.9, 203.0.113.1')).status, 429);
 });
 
+test('TC13 without limit settings a player can send unlimited free messages', async t => {
+  const {send} = await serve(t, {env:{GAME_AI_KEY:'mock'},
+    fetchImpl:async () => Response.json({choices:[{message:{content:'{"reply":"Нет.","option":null}'}}]})});
+  const data = {id:'stone', answers:[1], message:'Можно посмотреть?'};
+  for (let i = 0; i < 40; i++) assert.equal((await send(data)).status, 200);
+});
+
 test('TC3 free text carries the correct seller and honors the shared budget',async t=>{
   let context;
   const {send} = await serve(t,{env:{GAME_AI_KEY:'mock',GAME_AI_DAILY_BUDGET:'1'},
